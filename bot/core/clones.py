@@ -11,7 +11,7 @@ from pyrogram.types import InputChatPhotoStatic
 from .. import LOGGER
 from .client import app
 from .config import config
-from ..utils.errors import describe_error, token_errors
+from ..utils.errors import describe_error, is_bot_deleted, token_errors
 from .mongo import mongo
 
 class CloneManager:
@@ -77,6 +77,13 @@ class CloneManager:
         try:
             fresh = await app.get_managed_bot_token(bot_id)
         except Exception as e:
+            if is_bot_deleted(e):
+                await self.delete(bot_id)
+                LOGGER.warning(
+                    "Clone %s (bot_id=%s): the bot no longer exists on Telegram (%s); its data was removed from the database.",
+                    label, bot_id, describe_error(e),
+                )
+                return False
             LOGGER.error(
                 "Clone %s (bot_id=%s) not started: token rejected (%s) and a new one couldn't be "
                 "fetched via managed bots (%s).", label, bot_id, describe_error(error), describe_error(e),
