@@ -23,6 +23,6 @@ def attach_shared_handlers(client) -> None:
 
 
 LOGGER.info(
-    "Handlers loaded -> %s",
+    "Handlers loaded[%s]",
     ", ".join(m.registry.name.rsplit(".", 1)[-1] for m in (start, commands, search, callback, inline, admin, clones, lang)),
 )
