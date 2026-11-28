@@ -132,6 +132,8 @@ bot_commands = [
     ("spotify", "Search Spotify: /spotify <song name>"),
     ("lang", "Change language"),
     ("privacy", "How your data is handled"),
+    ("donate", "Support the bot with Telegram Stars"),
+    ("mybot", "Create or manage your own bot"),
 ]
 
 

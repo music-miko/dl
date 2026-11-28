@@ -77,7 +77,7 @@ Anyone talking to the main bot can create their own independent copy of Arc Down
 1. Tap **🤖 Clone this bot** on `/start` and follow Telegram's managed-bot creation flow.
 2. Arc Downloader receives the new bot's token, launches a `Client` for it, wires up the same search/download/inline/lang handlers the main bot uses, and applies shared branding (profile photo, short description, description).
 3. The clone is fully independent — it fetches from the same Arc API and behaves exactly like the main bot — and is owned by whoever created it.
-4. Owners manage their clones any time with `/mybot`: start, stop, or delete each one.
+4. Owners manage their clones any time with `/mybot`: start, stop, or delete each one. `/donate` and `/mybot` also work inside a clone: they reply with an **Open main bot** button that deep-links to the main bot (`?start=donate` / `?start=mybot`), where payments and clone management are handled.
 5. Every clone is recorded in MongoDB, so it's automatically relaunched if the main bot restarts. If a clone's token was revoked, the new token is fetched automatically; any other startup failure is just logged.
 
 Cloning is a main-bot-only capability — a clone can't be used to create further clones or manage anyone else's.

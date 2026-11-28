@@ -15,6 +15,7 @@ from pyrogram.types import (
 )
 
 from .. import LOGGER
+from ..core.client import app
 from ..core.mongo import mongo
 from ..locale import default_lang, language_names, supported_langs, text
 from .classifier import classifier
@@ -25,6 +26,7 @@ class KeyboardBuilder:
     def __init__(self):
         self.playlist_page_size = 8
         self.updates_channel_url = "https://t.me/ArcUpdates"
+        self.support_url = "https://t.me/ArcChatz"
         self.updates_channel_username = "@" + self.updates_channel_url.rstrip("/").rsplit("/", 1)[-1]
 
     def updates_channel_row(self, lang: str = default_lang) -> list[InlineKeyboardButton]:
@@ -97,6 +99,16 @@ class KeyboardBuilder:
             label = truncate(f"{title} - {artist}" if artist else title, 48)
             rows.append([InlineKeyboardButton(label, callback_data=f"dl:{token}")])
         return InlineKeyboardMarkup(rows)
+
+    def main_bot_link(self, param: str) -> str:
+        return f"https://t.me/{app.me.username}?start={param}"
+
+    def open_main_bot_keyboard(self, param: str, lang: str = default_lang) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup([[InlineKeyboardButton(text("btn_open_main_bot", lang), url=self.main_bot_link(param))]])
+
+    def donate_keyboard(self) -> InlineKeyboardMarkup:
+        buttons = [InlineKeyboardButton(f"⭐ {n}", callback_data=f"donate:{n}") for n in (50, 100, 250, 500)]
+        return InlineKeyboardMarkup([buttons[:2], buttons[2:]])
 
     def lang_keyboard(self) -> InlineKeyboardMarkup:
         rows = []

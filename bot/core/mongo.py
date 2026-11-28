@@ -6,6 +6,7 @@ import datetime
 
 from motor.motor_asyncio import AsyncIOMotorClient
 from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 from .. import LOGGER
 from ..locale import default_lang, normalize_lang
@@ -20,6 +21,7 @@ class MongoDB:
         self.users = self.db["users"]
         self.clones = self.db["clones"]
         self.stats = self.db["stats"]
+        self.donations = self.db["donations"]
         self.lang_cache: dict[int, str] = {}
 
     async def connect(self) -> None:
@@ -111,6 +113,24 @@ class MongoDB:
     async def download_count(self) -> int:
         doc = await self.stats.find_one({"_id": "downloads"})
         return int(doc.get("count", 0)) if doc else 0
+
+    async def record_donation(self, user_id: int, amount: int, charge_id: str) -> bool:
+        try:
+            await self.donations.insert_one({
+                "_id": charge_id, "user_id": user_id, "amount": amount,
+                "at": datetime.datetime.utcnow(),
+            })
+        except DuplicateKeyError:
+            return False
+        await self.users.update_one(
+            {"_id": user_id},
+            {
+                "$inc": {"donated": amount},
+                "$setOnInsert": {"joined_at": datetime.datetime.utcnow(), "lang": default_lang},
+            },
+            upsert=True,
+        )
+        return True
 
     async def clone_count(self) -> int:
         return await self.clones.count_documents({})

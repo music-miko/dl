@@ -24,11 +24,15 @@ async def _refresh_clone_list(callback_query: CallbackQuery, lang: str) -> None:
         pass
 
 
+async def send_clone_list(message: Message, lang: str) -> None:
+    text_body, markup = await render_clone_list(message.from_user.id, lang)
+    await message.reply_text(text_body, reply_markup=markup)
+
+
 @registry.on(MessageHandler, filters.command("mybot") & filters.private)
 async def mybot_cmd(client, message: Message):
     lang = await mongo.get_lang(message.from_user.id)
-    text_body, markup = await render_clone_list(message.from_user.id, lang)
-    await message.reply_text(text_body, reply_markup=markup)
+    await send_clone_list(message, lang)
 
 
 @registry.on(CallbackQueryHandler, filters.regex(r"^mybot_toggle:"))

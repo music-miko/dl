@@ -2,4 +2,4 @@
 # Licensed under the MIT License.
 
 
-from . import admin, callback, clones, commands, inline, lang, search, start
+from . import admin, callback, clones, commands, donate, inline, lang, redirect, search, start

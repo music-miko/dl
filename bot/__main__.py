@@ -20,7 +20,7 @@ async def main() -> None:
     await yt_api.get_session()
 
     await app.start()
-    await publish_commands(app, extra=[("mybot", "Manage your cloned bots")])
+    await publish_commands(app, extra=[("paysupport", "Help with a payment")])
 
     from . import handlers
 
