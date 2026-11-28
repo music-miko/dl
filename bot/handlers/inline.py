@@ -16,7 +16,7 @@ from ..locale import text as t
 from ..utils.buttons import inline_search
 from ..utils.classifier import classifier
 from ..utils.helper import cache, truncate
-from . import inline_registry as registry
+from ..utils.registries import inline_registry as registry
 
 
 @registry.on(InlineQueryHandler)

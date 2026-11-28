@@ -13,7 +13,7 @@ from ..core.clones import clones
 from ..core.mongo import mongo
 from ..locale import text as t
 from ..utils.buttons import render_clone_list
-from . import clones_registry as registry
+from ..utils.registries import clones_registry as registry
 
 
 async def _refresh_clone_list(callback_query: CallbackQuery, lang: str) -> None:

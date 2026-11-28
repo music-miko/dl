@@ -8,7 +8,7 @@ from pyrogram.types import Message
 from ..core.client import app
 from ..utils.helper import user_lang
 from ..utils.search_flow import spotify_command, yt_command
-from . import commands_registry as registry
+from ..utils.registries import commands_registry as registry
 
 
 async def _lang(message: Message) -> str:

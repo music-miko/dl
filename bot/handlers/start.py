@@ -14,7 +14,7 @@ from ..core.config import config
 from ..locale import text as t
 from ..utils.buttons import build_clone_keyboard, keyboards
 from ..utils.helper import user_lang
-from . import start_registry as registry
+from ..utils.registries import start_registry as registry
 
 
 @registry.on(MessageHandler, filters.command("start") & filters.private)

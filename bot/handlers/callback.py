@@ -12,7 +12,7 @@ from ..dl.actions import run_download
 from ..locale import text as t
 from ..utils.buttons import keyboards
 from ..utils.helper import cache, menus
-from . import callback_registry as registry
+from ..utils.registries import callback_registry as registry
 
 editing: set[tuple[int, int]] = set()
 

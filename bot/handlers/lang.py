@@ -10,7 +10,7 @@ from ..core.client import app
 from ..core.mongo import mongo
 from ..locale import language_names, text as t
 from ..utils.buttons import keyboards
-from . import lang_registry as registry
+from ..utils.registries import lang_registry as registry
 
 
 @registry.on(MessageHandler, filters.command("lang"))

@@ -9,6 +9,7 @@ from pyrogram import idle
 
 from . import LOGGER, __bot_name__, app, mongo, setup_directories, yt_api
 from .utils.helper import publish_commands
+from .utils.registries import all_registries
 from .core.clones import clones
 
 
@@ -22,6 +23,8 @@ async def main() -> None:
     await publish_commands(app, extra=[("mybot", "Manage your cloned bots")])
 
     from . import handlers
+
+    LOGGER.info("Handlers loaded[%s]", ", ".join(r.name.rsplit(".", 1)[-1] for r in all_registries))
 
     LOGGER.info("Bot is up and running by Team Arc")
 

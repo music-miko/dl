@@ -11,7 +11,7 @@ from ..core.client import app
 from ..utils.classifier import classifier
 from ..utils.helper import not_command_filter, user_lang
 from ..utils.search_flow import safe_dispatch
-from . import search_registry as registry
+from ..utils.registries import search_registry as registry
 
 
 @registry.on(

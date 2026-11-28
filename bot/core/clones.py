@@ -151,7 +151,7 @@ class CloneManager:
             in_memory=True,
         )
 
-        from ..handlers import attach_shared_handlers
+        from ..utils.registries import attach_shared_handlers
         attach_shared_handlers(client)
 
         await client.start()

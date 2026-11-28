@@ -16,7 +16,7 @@ from ..utils.helper import (
     format_stats_text,
     uptime,
 )
-from . import admin_registry as registry
+from ..utils.registries import admin_registry as registry
 
 
 @registry.on(MessageHandler, filters.command("stats") & admin_filter)
