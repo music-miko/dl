@@ -109,7 +109,7 @@ class StatusReporter:
         if not status:
             return
         try:
-            await status.edit_text(message)
+            await status.edit_text(fit_text(message, 4096))
         except Exception as e:
             LOGGER.debug("Could not edit status message: %s", e)
 
@@ -245,6 +245,66 @@ def short_duration(duration) -> str | None:
 def truncate(text: str, length: int) -> str:
     text = text or ""
     return text if len(text) <= length else text[: length - 1].rstrip() + "…"
+
+
+def _utf16_len(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
+def fit_text(text: str | None, limit: int, *, suffix: str = "") -> str:
+    text = re.sub(r"\n{3,}", "\n\n", (text or "").strip())
+    room = limit - _utf16_len(suffix)
+    if _utf16_len(text) <= room:
+        return text + suffix
+
+    room = max(room - 1, 0)
+    while text and _utf16_len(text) > room:
+        text = text[:-1]
+
+    cut = max(text.rfind(" "), text.rfind("\n"))
+    if cut > len(text) * 0.6:
+        text = text[:cut]
+    return text.rstrip() + "…" + suffix
+
+
+class MenuTracker:
+    def __init__(self, max_entries: int = 2000):
+        self.max_entries = max_entries
+        self._by_user: "OrderedDict[tuple[int, int, int], int]" = OrderedDict()
+        self._by_msg: dict[tuple[int, int, int], tuple[int, int, int]] = {}
+
+    def register(self, client, chat_id: int, user_id: int | None, message_id: int) -> None:
+        if user_id is None:
+            return
+        user_key = (client.me.id, chat_id, user_id)
+        old = self._by_user.pop(user_key, None)
+        if old is not None:
+            self._by_msg.pop((client.me.id, chat_id, old), None)
+        self._by_user[user_key] = message_id
+        self._by_msg[(client.me.id, chat_id, message_id)] = user_key
+        while len(self._by_user) > self.max_entries:
+            (bot, chat, _), mid = self._by_user.popitem(last=False)
+            self._by_msg.pop((bot, chat, mid), None)
+
+    def forget(self, client, chat_id: int, message_id: int) -> None:
+        user_key = self._by_msg.pop((client.me.id, chat_id, message_id), None)
+        if user_key is not None:
+            self._by_user.pop(user_key, None)
+
+    async def clear(self, client, chat_id: int, user_id: int | None) -> None:
+        if user_id is None:
+            return
+        message_id = self._by_user.pop((client.me.id, chat_id, user_id), None)
+        if message_id is None:
+            return
+        self._by_msg.pop((client.me.id, chat_id, message_id), None)
+        try:
+            await client.delete_messages(chat_id, message_id)
+        except Exception as e:
+            LOGGER.debug("Could not delete stale menu %s in %s: %s", message_id, chat_id, e)
+
+
+menus = MenuTracker()
 
 
 def guess_kind_from_ext(ext: str) -> str:

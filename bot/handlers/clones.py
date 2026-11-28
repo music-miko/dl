@@ -3,8 +3,9 @@
 
 
 from pyrogram import filters
+from pyrogram.errors import MessageNotModified
 from pyrogram.handlers import CallbackQueryHandler, MessageHandler
-from pyrogram.types import CallbackQuery, ManagedBotUpdated, Message
+from pyrogram.types import CallbackQuery, ManagedBotUpdated, Message, ReplyKeyboardRemove
 
 from .. import LOGGER
 from ..core.client import app
@@ -13,6 +14,14 @@ from ..core.mongo import mongo
 from ..locale import text as t
 from ..utils.buttons import render_clone_list
 from . import clones_registry as registry
+
+
+async def _refresh_clone_list(callback_query: CallbackQuery, lang: str) -> None:
+    text_body, markup = await render_clone_list(callback_query.from_user.id, lang)
+    try:
+        await callback_query.message.edit_text(text_body, reply_markup=markup)
+    except MessageNotModified:
+        pass
 
 
 @registry.on(MessageHandler, filters.command("mybot") & filters.private)
@@ -40,8 +49,7 @@ async def mybot_toggle_cb(client, callback_query: CallbackQuery):
         else:
             await callback_query.answer(t("clone_start_failed_text", lang), show_alert=True)
 
-    text_body, markup = await render_clone_list(callback_query.from_user.id, lang)
-    await callback_query.message.edit_text(text_body, reply_markup=markup)
+    await _refresh_clone_list(callback_query, lang)
 
 
 @registry.on(CallbackQueryHandler, filters.regex(r"^mybot_delete:"))
@@ -56,8 +64,7 @@ async def mybot_delete_cb(client, callback_query: CallbackQuery):
     await clones.delete(bot_id)
     await callback_query.answer(t("clone_deleted_text", lang))
 
-    text_body, markup = await render_clone_list(callback_query.from_user.id, lang)
-    await callback_query.message.edit_text(text_body, reply_markup=markup)
+    await _refresh_clone_list(callback_query, lang)
 
 
 @app.on_managed_bot()
@@ -84,14 +91,18 @@ async def managed_bot_created(client, managed_bot: ManagedBotUpdated):
     except Exception:
         LOGGER.exception("Failed to launch clone bot_id=%s", bot.id)
         try:
-            await client.send_message(owner.id, t("clone_setup_failed_text", lang))
+            await client.send_message(
+                owner.id, t("clone_setup_failed_text", lang), reply_markup=ReplyKeyboardRemove(),
+            )
         except Exception:
             pass
         return
 
     LOGGER.info("Clone launched: @%s (bot_id=%s) for owner_id=%s", bot.username, bot.id, owner.id)
     try:
-        await client.send_message(owner.id, t("clone_launched_text", lang, username=bot.username))
+        await client.send_message(
+            owner.id, t("clone_launched_text", lang, username=bot.username), reply_markup=ReplyKeyboardRemove(),
+        )
     except Exception:
         pass
 

@@ -59,7 +59,6 @@
   "btn_watch": "▶️ ကြည့်ရန် (v{n})",
   "status_running": "လည်ပတ်နေသည်",
   "status_stopped": "ရပ်တန့်ထားသည်",
-  "clone_prompt_text": "ဒီဘော့ရဲ့ ကိုယ်ပိုင်မိတ္တူကို ဖန်တီးဖို့ အောက်က ခလုတ်ကို နှိပ်ပါ။ သင့်ဘော့တွေကို /mybot နဲ့ အချိန်မရွေး စီမံနိုင်ပါတယ်။",
   "btn_try_inline": "Inline စမ်းကြည့်ရန်",
   "status_token_invalid": "Token မမှန်ပါ",
   "collection_tracks_text": "{name} — သီချင်း {count} ပုဒ်။ ဒေါင်းလုဒ်လုပ်ရန် နှိပ်ပါ -",

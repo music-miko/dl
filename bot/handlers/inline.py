@@ -15,7 +15,7 @@ from ..dl.downloader import downloader
 from ..locale import text as t
 from ..utils.buttons import inline_search
 from ..utils.classifier import classifier
-from ..utils.helper import cache
+from ..utils.helper import cache, truncate
 from . import inline_registry as registry
 
 
@@ -93,7 +93,7 @@ async def download(client, callback_query: CallbackQuery):
     artist = entry.get("artist") or entry.get("channel") or ""
 
     await callback_query.answer(t("starting_text", lang))
-    await inline_search.safe_edit_inline_text(client, inline_message_id, f"{t('downloading_text', lang)} {title}")
+    await inline_search.safe_edit_inline_text(client, inline_message_id, f"{t('downloading_text', lang)} {truncate(title, 100)}")
 
     try:
         cdn_url, entry = await resolve_cdn(entry, lang)
@@ -106,7 +106,7 @@ async def download(client, callback_query: CallbackQuery):
         if not cdn_url:
             raise YTAPIError("No download link returned")
 
-        await inline_search.safe_edit_inline_text(client, inline_message_id, f"{t('sending_text', lang)} {title}")
+        await inline_search.safe_edit_inline_text(client, inline_message_id, f"{t('sending_text', lang)} {truncate(title, 100)}")
 
         await downloader.deliver_to_inline(
             client, inline_message_id, cdn_url,

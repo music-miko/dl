@@ -18,7 +18,7 @@ from .. import LOGGER
 from ..core.mongo import mongo
 from ..locale import default_lang, language_names, supported_langs, text
 from .classifier import classifier
-from .helper import truncate
+from .helper import fit_text, truncate
 
 
 class KeyboardBuilder:
@@ -229,6 +229,7 @@ class InlineSearch:
         body = title
         if artist:
             body += f"\n{artist}"
+        body = fit_text(body, 3840)
         body += f"\n\n{text('inline_download_body_text', lang)}"
 
         return InlineQueryResultArticle(
@@ -244,7 +245,7 @@ class InlineSearch:
 
     async def safe_edit_inline_text(self, client, inline_message_id: str, text: str) -> None:
         try:
-            await client.edit_inline_text(inline_message_id, text)
+            await client.edit_inline_text(inline_message_id, fit_text(text, 4096))
         except Exception as e:
             LOGGER.debug("Could not edit inline message: %s", e)
 
@@ -273,7 +274,8 @@ class TeraboxPresenter:
             lines.append(f"💾 {size_label}")
         if f.get("duration"):
             lines.append(f"⏱ {f['duration']}")
-        return "\n".join(lines)
+        lines[0] = fit_text(lines[0], 960)
+        return fit_text("\n".join(lines), 1024)
 
     def build_buttons(self, f: dict, lang: str = default_lang) -> InlineKeyboardMarkup:
         rows = []

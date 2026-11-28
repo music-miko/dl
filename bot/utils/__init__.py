@@ -15,6 +15,7 @@ from .classifier import MessageClassifier, classifier
 from .helper import (
     AdminGuard,
     HandlerRegistry,
+    MenuTracker,
     MojibakeFixer,
     NotCommandGuard,
     TokenCache,
@@ -24,8 +25,10 @@ from .helper import (
     broadcast_to_users,
     cache,
     duration_to_seconds,
+    fit_text,
     format_stats_text,
     guess_kind_from_ext,
+    menus,
     mojibake_fixer,
     publish_commands,
     not_command_filter,

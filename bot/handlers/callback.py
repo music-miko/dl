@@ -11,7 +11,7 @@ from ..core.mongo import mongo
 from ..dl.actions import run_download
 from ..locale import text as t
 from ..utils.buttons import keyboards
-from ..utils.helper import cache
+from ..utils.helper import cache, menus
 from . import callback_registry as registry
 
 editing: set[tuple[int, int]] = set()
@@ -30,13 +30,18 @@ async def download_cb(client, callback_query: CallbackQuery):
 
     message = callback_query.message
     entry = cache.get(token)
-    if entry and entry.get("in_place"):
+
+    if entry and (entry.get("in_place") or entry.get("consume_menu")):
         key = (message.chat.id, message.id)
         if key in editing:
             return
         editing.add(key)
+        menus.forget(client, message.chat.id, message.id)
         try:
-            await run_download(client, token, chat_id=message.chat.id, lang=lang, edit_message=message)
+            if entry.get("in_place"):
+                await run_download(client, token, chat_id=message.chat.id, lang=lang, edit_message=message)
+            else:
+                await run_download(client, token, chat_id=message.chat.id, status=message, lang=lang)
         finally:
             editing.discard(key)
         return

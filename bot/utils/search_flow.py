@@ -12,7 +12,17 @@ from ..dl.terabox_flow import terabox_flow
 from ..locale import text as t
 from .buttons import keyboards
 from .classifier import classifier
-from .helper import cache, short_duration, truncate
+from .helper import cache, menus, short_duration, truncate
+
+
+def _uid(message: Message) -> int | None:
+    return message.from_user.id if message.from_user else None
+
+
+async def _send_menu(client, message: Message, body: str, markup) -> None:
+    """Send an options message and remember it so it can be cleaned up later."""
+    sent = await message.reply_text(body, reply_markup=markup, parse_mode=ParseMode.DISABLED)
+    menus.register(client, message.chat.id, _uid(message), sent.id)
 
 
 def artist_names(artists) -> str:
@@ -35,7 +45,7 @@ async def start_single_download(
 
 
 async def show_paginated_list(
-    message: Message, header: str, tracks: list[dict], entry_builder, lang: str
+    client, message: Message, header: str, tracks: list[dict], entry_builder, lang: str
 ) -> None:
     entries = []
     for tr in tracks:
@@ -50,10 +60,9 @@ async def show_paginated_list(
         return
 
     list_token = cache.put_new({"entries": entries})
-    await message.reply_text(
-        header,
-        reply_markup=keyboards.paginated_results_keyboard(list_token, entries, page=0, lang=lang),
-        parse_mode=ParseMode.DISABLED,
+    await _send_menu(
+        client, message, header,
+        keyboards.paginated_results_keyboard(list_token, entries, page=0, lang=lang),
     )
 
 
@@ -68,7 +77,7 @@ def spotify_track_entry(tr: dict, fallback_thumb: str | None = None) -> dict:
     }
 
 
-async def show_spotify_results(message: Message, query: str, lang: str) -> None:
+async def show_spotify_results(client, message: Message, query: str, lang: str) -> None:
     try:
         results = await yt_api.search_spotify(query)
     except YTAPIError as e:
@@ -95,10 +104,9 @@ async def show_spotify_results(message: Message, query: str, lang: str) -> None:
         await message.reply_text(t("no_results_text", lang))
         return
 
-    await message.reply_text(
-        t("spotify_results_text", lang, query=truncate(query, 60)),
-        reply_markup=keyboards.spotify_results_keyboard(picks),
-        parse_mode=ParseMode.DISABLED,
+    await _send_menu(
+        client, message, t("spotify_results_text", lang, query=truncate(query, 60)),
+        keyboards.spotify_results_keyboard(picks),
     )
 
 
@@ -108,6 +116,8 @@ async def dispatch_query(
 ) -> None:
     if kind == "ignore":
         return
+
+    await menus.clear(client, message.chat.id, _uid(message))
 
     if kind == "youtube_video":
         title, channel, duration, thumb = "YouTube Video" if as_video else "YouTube Audio", "", None, None
@@ -128,7 +138,7 @@ async def dispatch_query(
         data = await yt_api.get_youtube_playlist(value)
         tracks = data.get("tracks", [])
         await show_paginated_list(
-            message, t("playlist_tracks_text", lang, count=len(tracks)),
+            client, message, t("playlist_tracks_text", lang, count=len(tracks)),
             tracks,
             lambda tr: {
                 "type": "youtube", "video_id": tr.get("url"), "is_video": as_video,
@@ -148,7 +158,7 @@ async def dispatch_query(
         tracks = (item.get("top_tracks") if kind == "spotify_artist" else item.get("tracks")) or []
         thumb = item.get("thumbnail_url")
         await show_paginated_list(
-            message, t("collection_tracks_text", lang, name=item.get("name") or "Spotify", count=len(tracks)),
+            client, message, t("collection_tracks_text", lang, name=item.get("name") or "Spotify", count=len(tracks)),
             tracks, lambda tr: spotify_track_entry(tr, thumb), lang,
         )
 
@@ -161,7 +171,7 @@ async def dispatch_query(
         data = await yt_api.search_deezer(value)
         tracks = (data or {}).get("tracks", [])
         await show_paginated_list(
-            message, t("collection_tracks_text", lang, name="Deezer", count=len(tracks)),
+            client, message, t("collection_tracks_text", lang, name="Deezer", count=len(tracks)),
             tracks,
             lambda tr: {
                 "type": "deezer", "url": tr.get("url"),
@@ -198,7 +208,7 @@ async def dispatch_query(
         data = await yt_api.search_applemusic(value)
         tracks = (data or {}).get("tracks", [])
         await show_paginated_list(
-            message, t("applemusic_tracks_text", lang, count=len(tracks)),
+            client, message, t("applemusic_tracks_text", lang, count=len(tracks)),
             tracks,
             lambda tr: {
                 "type": "applemusic", "url": tr.get("track_url"),
@@ -217,7 +227,7 @@ async def dispatch_query(
         data = await yt_api.search_jiosaavn(value)
         tracks = (data or {}).get("tracks", [])
         await show_paginated_list(
-            message, t("jiosaavn_tracks_text", lang, count=len(tracks)),
+            client, message, t("jiosaavn_tracks_text", lang, count=len(tracks)),
             tracks,
             lambda tr: {
                 "type": "jiosaavn", "url": tr.get("song_url"),
@@ -245,6 +255,7 @@ async def dispatch_query(
                 "type": "youtube", "video_id": r["video_id"], "is_video": as_video,
                 "title": r["title"], "artist": r.get("channel", ""),
                 "duration": r.get("duration"), "thumbnail": r.get("thumbnail"),
+                "consume_menu": True,
             })
             entries.append((token, {"title": r["title"], "duration": r.get("duration")}))
 
@@ -252,10 +263,9 @@ async def dispatch_query(
             await message.reply_text(t("no_results_text", lang))
             return
 
-        await message.reply_text(
-            t("top_results_text", lang, query=truncate(value, 60)),
-            reply_markup=keyboards.results_keyboard(entries, lang=lang),
-            parse_mode=ParseMode.DISABLED,
+        await _send_menu(
+            client, message, t("top_results_text", lang, query=truncate(value, 60)),
+            keyboards.results_keyboard(entries, lang=lang),
         )
 
 
@@ -305,11 +315,12 @@ async def spotify_command(client, message: Message, lang: str) -> None:
         return
 
     kind, value = classifier.classify(arg, extra_urls=extra)
+    await menus.clear(client, message.chat.id, _uid(message))
     if kind.startswith("spotify_"):
         await safe_dispatch(client, message, kind, value, lang)
     elif kind == "search":
         try:
-            await show_spotify_results(message, value, lang)
+            await show_spotify_results(client, message, value, lang)
         except Exception as e:
             LOGGER.exception("Spotify search crashed for %r", value)
             await message.reply_text(t("something_wrong_text", lang, error=e))

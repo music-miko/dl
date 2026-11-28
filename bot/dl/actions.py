@@ -9,7 +9,7 @@ from pyrogram import Client
 from .. import LOGGER
 from ..locale import default_lang, text as t
 from ..utils.classifier import classifier
-from ..utils.helper import cache, duration_to_seconds, mojibake_fixer, status_reporter
+from ..utils.helper import cache, duration_to_seconds, mojibake_fixer, status_reporter, truncate
 from .api_client import YTAPIError, yt_api
 from .downloader import downloader
 
@@ -167,7 +167,7 @@ async def run_download(
     duration = entry.get("duration")
     thumbnail = entry.get("thumbnail")
 
-    await status_reporter.update(status, f"{t('downloading_text', lang)} {title}")
+    await status_reporter.update(status, f"{t('downloading_text', lang)} {truncate(title, 100)}")
 
     try:
         cdn_url, entry = await resolve_cdn(entry, lang)
@@ -179,7 +179,7 @@ async def run_download(
         if not cdn_url:
             raise YTAPIError("No download link returned")
 
-        await status_reporter.update(status, f"{t('sending_text', lang)} {title}")
+        await status_reporter.update(status, f"{t('sending_text', lang)} {truncate(title, 100)}")
 
         media_group = entry.get("media_group")
         if edit_message:

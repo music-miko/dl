@@ -59,7 +59,6 @@
   "btn_watch": "▶️ Ver (v{n})",
   "status_running": "En ejecución",
   "status_stopped": "Detenido",
-  "clone_prompt_text": "Toca el botón de abajo para crear tu propia copia de este bot. Puedes gestionar tus bots en cualquier momento con /mybot.",
   "btn_try_inline": "Probar inline",
   "status_token_invalid": "Token no válido",
   "collection_tracks_text": "{name} — {count} pista(s). Toca para descargar:",

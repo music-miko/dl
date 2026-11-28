@@ -37,7 +37,7 @@ async def start_cmd(client, message: Message):
     )
 
     if is_main and user:
-        await message.reply_text(t("clone_prompt_text", lang), reply_markup=build_clone_keyboard(user, lang))
+        await message.reply_text("🤖", reply_markup=build_clone_keyboard(user, lang))
 
 
 @registry.on(MessageHandler, filters.command("privacy") & filters.private)

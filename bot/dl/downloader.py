@@ -32,7 +32,7 @@ from .. import LOGGER
 from ..core.mongo import mongo
 from ..locale import default_lang, text
 from ..utils.buttons import keyboards
-from ..utils.helper import duration_to_seconds, guess_kind_from_ext, sanitize_filename
+from ..utils.helper import duration_to_seconds, fit_text, guess_kind_from_ext, sanitize_filename
 from .ffmpeg import download_hls, ensure_audio, probe_video_meta
 
 
@@ -268,12 +268,11 @@ class MediaDownloader:
             return None
 
     def _build_caption(self, title: str, artist: str = "", credit: bool = False) -> str:
-        caption = title or ""
+        body = title or ""
         if artist:
-            caption += f"\n{artist}"
-        if credit:
-            caption += f"\n\n{keyboards.updates_channel_username}"
-        return caption
+            body += f"\n{artist}"
+        suffix = f"\n\n{keyboards.updates_channel_username}" if credit else ""
+        return fit_text(body, 1024, suffix=suffix)
 
     def looks_like_hls(self, url: str) -> bool:
         return urlparse(url).path.lower().endswith(".m3u8")
@@ -491,6 +490,7 @@ class MediaDownloader:
         platform: str = "instagram",
     ):
         items = media_items[:self.max_group_size]
+        caption = fit_text(caption, 1024)
 
         downloaded_paths: list[str] = []
         media_input = []
